@@ -126,6 +126,10 @@ graph TD
 ### Workflow Diagram
 ![Workflow Diagram](assets/architecture_diagram.png)
 
+## Demo Script
+
+The spoken presentation script is available in [DEMO_SCRIPT.txt](file:///c:/Users/DELL/adk-workspace/elderly-care-assistant/DEMO_SCRIPT.txt).
+
 ---
 
 ## Push to GitHub
