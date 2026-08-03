@@ -113,11 +113,16 @@ def collect_feedback(feedback: Feedback) -> dict[str, str]:
     Returns:
         Success message
     """
-    if hasattr(logger, "log_struct"):
-        logger.log_struct(feedback.model_dump(), severity="INFO")
-    else:
-        logger.info(feedback.model_dump())
+    try:
+        if hasattr(logger, "log_struct"):
+            logger.log_struct(feedback.model_dump(), severity="INFO")
+        else:
+            logger.info(feedback.model_dump())
+    except Exception as e:
+        import logging as py_logging
+        py_logging.warning(f"Skipping GCP struct log: {e}")
     return {"status": "success"}
+
 
 
 
