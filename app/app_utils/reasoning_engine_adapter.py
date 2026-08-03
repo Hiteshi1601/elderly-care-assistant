@@ -40,7 +40,10 @@ def attach_reasoning_engine_routes(app: FastAPI) -> None:
     def get_runtime() -> AdkApp:
         nonlocal runtime, streaming_methods, sync_methods
         if runtime is None:
+            import os
+            os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "elderly-care-assistant-dev")
             from app.agent import app as adk_app
+
 
             # Reuse the process-wide services so sessions created here are
             # visible to the adk_api and A2A paths, and vice versa (see services.py).
@@ -75,8 +78,13 @@ def attach_reasoning_engine_routes(app: FastAPI) -> None:
         method = resolve_method(body["class_method"], streaming=True)
 
         async def generator():
-            async for event in method(**(body.get("input") or {})):
-                yield json.dumps(event) + "\n"
+            try:
+                async for event in method(**(body.get("input") or {})):
+                    yield json.dumps(encoders.jsonable_encoder(event)) + "\n"
+            except Exception as e:
+                import logging
+                logging.exception("Error in reasoning_engine_adapter stream_query generator: %s", e)
+                yield json.dumps({"error": str(e)}) + "\n"
 
         return responses.StreamingResponse(
             content=generator(), media_type="application/json"

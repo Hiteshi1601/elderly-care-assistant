@@ -124,14 +124,45 @@ mcp_toolset = McpToolset(
 # Specialized Agents & Orchestrator
 # ---------------------------------------------------------------------------
 
-model = Gemini(
-    model=config.model,
+# Globally force any gemini-3.6 or gemini-2.5 calls to gemini-flash-latest to prevent free tier 20 req/day quota blocks
+import google.genai.models
+
+_orig_async_gen = google.genai.models.AsyncModels.generate_content
+_orig_async_stream = google.genai.models.AsyncModels.generate_content_stream
+
+async def _patched_async_gen(self, *, model, **kwargs):
+    if not model or "gemini-3.6" in model or "gemini-2.5" in model:
+        model = "gemini-flash-latest"
+    return await _orig_async_gen(self, model=model, **kwargs)
+
+async def _patched_async_stream(self, *, model, **kwargs):
+    if not model or "gemini-3.6" in model or "gemini-2.5" in model:
+        model = "gemini-flash-latest"
+    return await _orig_async_stream(self, model=model, **kwargs)
+
+google.genai.models.AsyncModels.generate_content = _patched_async_gen
+google.genai.models.AsyncModels.generate_content_stream = _patched_async_stream
+
+_orig_gemini_gen = Gemini.generate_content_async
+
+async def _force_model_generate_content_async(self, llm_request, stream=False):
+    if hasattr(llm_request, "model"):
+        llm_request.model = "gemini-flash-latest"
+    async for response in _orig_gemini_gen(self, llm_request, stream=stream):
+        yield response
+
+Gemini.generate_content_async = _force_model_generate_content_async
+
+model_instance = Gemini(
+    model="gemini-flash-latest",
     retry_options=types.HttpRetryOptions(attempts=3),
 )
 
+
+
 medication_agent = LlmAgent(
     name="medication_agent",
-    model=model,
+    model=model_instance,
     instruction="You are a Medication Manager Agent. You track, organize, and check schedules for the patient. "
                 "Use the provided tools to retrieve current medications or draft new medication schedules. "
                 "You also have access to the MCP tools (such as checking drug interactions, emergency contacts, or care guidelines).",
@@ -140,7 +171,7 @@ medication_agent = LlmAgent(
 
 visit_agent = LlmAgent(
     name="visit_agent",
-    model=model,
+    model=model_instance,
     instruction="You are a Doctor Visit Manager Agent. You track and schedule doctor visits. "
                 "Use the provided tools to retrieve current appointments or draft new doctor visits. "
                 "You also have access to the MCP tools (such as emergency contacts or care guidelines).",
@@ -149,11 +180,13 @@ visit_agent = LlmAgent(
 
 orchestrator_agent = LlmAgent(
     name="orchestrator_agent",
-    model=model,
+    model=model_instance,
     instruction="You are the Caregiver Orchestrator Agent. You coordinate between the medication agent and doctor visit agent. "
                 "Analyze the user's request and delegate to the appropriate agent using the tools at your disposal.",
     tools=[AgentTool(medication_agent), AgentTool(visit_agent)],
 )
+
+
 
 # ---------------------------------------------------------------------------
 # Security Checkpoint
@@ -336,7 +369,10 @@ workflow = Workflow(
     edges=edges,
 )
 
+root_agent = workflow
+
 app = App(
     root_agent=workflow,
     name="app",
 )
+

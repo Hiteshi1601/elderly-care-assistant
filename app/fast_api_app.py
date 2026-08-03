@@ -36,12 +36,21 @@ from app.app_utils.telemetry import (
 from app.app_utils.typing import Feedback
 
 load_dotenv()
-setup_telemetry()
-# Must run before get_fast_api_app to set the tracer provider resource.
-setup_agent_engine_telemetry()
-_, project_id = google.auth.default()
-logging_client = google_cloud_logging.Client()
-logger = logging_client.logger(__name__)
+try:
+    setup_agent_engine_telemetry()
+except BaseException as e:
+    logging.warning(f"Skipping agent engine telemetry: {e}")
+
+import logging
+logger = logging.getLogger(__name__)
+
+try:
+    _, project_id = google.auth.default()
+    logging_client = google_cloud_logging.Client()
+    logger = logging_client.logger(__name__)
+except Exception:
+    pass
+
 allow_origins = (
     os.getenv("ALLOW_ORIGINS", "").split(",") if os.getenv("ALLOW_ORIGINS") else None
 )
@@ -104,8 +113,12 @@ def collect_feedback(feedback: Feedback) -> dict[str, str]:
     Returns:
         Success message
     """
-    logger.log_struct(feedback.model_dump(), severity="INFO")
+    if hasattr(logger, "log_struct"):
+        logger.log_struct(feedback.model_dump(), severity="INFO")
+    else:
+        logger.info(feedback.model_dump())
     return {"status": "success"}
+
 
 
 # Main execution

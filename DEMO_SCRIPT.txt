@@ -1,0 +1,52 @@
+[0:00 — HOOK]
+Managing medications and doctor visits is one of the most critical and stressful tasks for elderly individuals and their caregivers. Hello, today I am excited to demonstrate how the Elderly Care Assistant solves this problem by offering a secure, intelligent, and caregiver-approved concierge solution.
+
+(pause)
+
+[0:20 — WHAT IT IS]
+This agent belongs to the Concierge Agents track, serving as a specialized companion that tracks schedules, verifies drug interactions in real time, and ensures caregivers retain control over plan changes.
+
+(pause)
+
+[0:40 — SHOW THE BANNER]
+(show assets/cover_page_banner.png)
+As you can see on the screen, this is our project cover banner—the Elderly Care Assistant, bringing automation, security, and intelligent care coordination to families.
+
+(pause)
+
+[1:00 — ARCHITECTURE]
+(show assets/architecture_diagram.png)
+Let's take a look at the system architecture.
+The workflow starts when a user inputs a query.
+First, it hits the Security Checkpoint node, which scrubs PII like phone numbers and credit cards, and filters out malicious injections or off-topic queries.
+If safe, it routes to the Caregiver Orchestrator Node, which runs the main orchestrator agent.
+This orchestrator evaluates the prompt and uses specialized tools to delegate tasks to either the Medication Manager Agent or the Doctor Visit Agent.
+If a sub-agent drafts a medication change or scheduling request, the flow routes into the Human Approval Node.
+Here, execution pauses and triggers a human-in-the-loop consent check.
+Once approved by a caregiver, the changes are written to the database, and the final results are returned through the Final Output Node.
+The specialized agents also query our Stdio MCP Server to fetch general guidelines and run critical safety checks.
+
+(pause)
+
+[2:00 — LIVE DEMO]
+(switch to playground at localhost:18081)
+Let's see this in action.
+First, I will ask: "What are my medications for today?"
+(pause)
+As expected, the orchestrator delegates this query to the Medication Manager Agent, which returns our patient's active schedule—Aspirin and Metformin.
+Next, let's verify a safety check: "Is it safe to take Aspirin and Ibuprofen together?"
+(pause)
+The medication agent calls our drug interaction check tool on the MCP server and immediately flags a moderate warning of bleeding risks.
+Finally, let's simulate scheduling a change: "Please schedule a new medication: Lipitor 10mg daily at 9 AM."
+(pause)
+The agent drafts the change, and the playground pauses with a Caregiver Alert requesting approval.
+I will reply "yes" to approve the action.
+(pause)
+The session resumes, saves the update, and if I query the medications list again, Lipitor is now actively scheduled!
+
+[3:00 — SECURITY & MCP]
+This secure flow is fully backed by our security checkpoint node, which scrubs PII, blocks prompt injections, and records detailed audit logs for compliance.
+Furthermore, the MCP server acts as an extensible tool layer, housing contacts, care guidelines, and interaction rules out-of-process.
+
+[3:30 — IMPACT / CLOSE]
+By combining automated safety checks with caregiver consent gates, the Elderly Care Assistant provides a reliable, secure framework that reduces medication errors and keeps seniors safe. Thank you for your time!
